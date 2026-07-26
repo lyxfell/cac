@@ -1,0 +1,1767 @@
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TeleportService = game:GetService("TeleportService")
+local TweenService = game:GetService("TweenService")
+local HttpService = game:GetService("HttpService")
+local UserInputService = game:GetService("UserInputService")
+local TextService = game:GetService("TextService")
+local Lighting = game:GetService("Lighting")
+local LocalPlayer = Players.LocalPlayer
+local Mouse = LocalPlayer:GetMouse()
+
+-- ==================== EXECUTOR DETECTION ====================
+local function GetExecutorName()
+    local name = "Unknown"
+    if type(identifyexecutor) == "function" then
+        local s,r = pcall(identifyexecutor)
+        if s and r then name = tostring(r) end
+    elseif type(getexecutorname) == "function" then
+        local s,r = pcall(getexecutorname)
+        if s and r then name = tostring(r) end
+    else
+        if syn then name = "Synapse X"
+        elseif KRNL_LOADED or krnl then name = "KRNL"
+        elseif fluxus then name = "Fluxus"
+        elseif electron then name = "Electron"
+        elseif scriptware then name = "Script-Ware"
+        elseif oxygen then name = "Oxygen U"
+        elseif codex then name = "Codex"
+        elseif delta then name = "Delta"
+        elseif hydrogen then name = "Hydrogen"
+        elseif arceus then name = "Arceus X"
+        elseif evon then name = "Evon"
+        elseif furk then name = "Furk Ultra"
+        elseif trigon then name = "Trigon"
+        elseif vega then name = "Vega X"
+        elseif jjsploit then name = "JJSploit"
+        elseif comet then name = "Comet"
+        elseif cubix then name = "Cubix"
+        elseif gethui then name = "Synapse X / Script-Ware"
+        elseif hookfunction and not syn then name = "Fluxus / Delta"
+        elseif pebc_execute then name = "ProtoSmasher"
+        elseif is_sirhurt_closure then name = "SirHurt"
+        elseif secure_load then name = "Sentinel"
+        elseif IS_VIVA_LOADED then name = "Viva"
+        elseif isvm then name = "Proxo"
+        elseif shadow_env then name = "Shadow"
+        elseif getscriptclosure then name = "Script-Ware"
+        elseif getexecutorlevel then name = "Level " .. tostring(getexecutorlevel())
+        end
+    end
+    return name
+end
+local ExecutorName = GetExecutorName()
+
+-- ==================== CATALOG MODULE ====================
+local CatalogModule
+pcall(function()
+    CatalogModule = require(ReplicatedStorage.CatalogModule)
+end)
+
+-- ==================== AUTO-EXECUTE ON TELEPORT ====================
+local ScriptSource = [[SCRIPT_SOURCE_PLACEHOLDER]]
+local function QueueSelf()
+    local code = 'loadstring(game:HttpGet("https://raw.githubusercontent.com/ratatouile/hub/main/main.lua"))()'
+    if type(queue_on_teleport) == "function" then
+        pcall(queue_on_teleport, code)
+    elseif syn and type(syn.queue_on_teleport) == "function" then
+        pcall(syn.queue_on_teleport, code)
+    elseif fluxus and type(fluxus.queue_on_teleport) == "function" then
+        pcall(fluxus.queue_on_teleport, code)
+    elseif krnl and type(krnl.queue_on_teleport) == "function" then
+        pcall(krnl.queue_on_teleport, code)
+    end
+end
+
+-- ==================== MODERN UI FRAMEWORK ====================
+local UI = {}
+UI.Theme = {
+    Background = Color3.fromRGB(13, 13, 18),
+    Sidebar = Color3.fromRGB(10, 10, 14),
+    Surface = Color3.fromRGB(26, 26, 32),
+    SurfaceHover = Color3.fromRGB(34, 34, 42),
+    SurfaceActive = Color3.fromRGB(42, 42, 52),
+    Accent = Color3.fromRGB(0, 230, 118),
+    AccentDark = Color3.fromRGB(0, 180, 90),
+    Text = Color3.fromRGB(240, 240, 245),
+    TextDim = Color3.fromRGB(130, 130, 145),
+    Border = Color3.fromRGB(42, 42, 52),
+    ToggleOn = Color3.fromRGB(0, 230, 118),
+    ToggleOff = Color3.fromRGB(55, 55, 65),
+    Danger = Color3.fromRGB(255, 80, 80),
+    Success = Color3.fromRGB(0, 230, 118)
+}
+
+local ParentGui = (gethui and gethui()) or (syn and syn.protect_gui and Instance.new("ScreenGui")) or LocalPlayer:WaitForChild("PlayerGui")
+
+local function Create(instanceType, props)
+    local obj = Instance.new(instanceType)
+    for k, v in pairs(props or {}) do
+        if k ~= "Parent" then obj[k] = v end
+    end
+    if props and props.Parent then obj.Parent = props.Parent end
+    return obj
+end
+
+local function Tween(obj, props, duration, easingStyle, easingDirection)
+    duration = duration or 0.25
+    easingStyle = easingStyle or Enum.EasingStyle.Quad
+    easingDirection = easingDirection or Enum.EasingDirection.Out
+    TweenService:Create(obj, TweenInfo.new(duration, easingStyle, easingDirection), props):Play()
+end
+
+local function RoundCorners(obj, radius)
+    return Create("UICorner", {CornerRadius = UDim.new(0, radius or 6), Parent = obj})
+end
+
+-- ==================== LOADING SCREEN ====================
+local LoadingGui = Create("ScreenGui", {
+    Name = "RatatouileLoading",
+    Parent = ParentGui,
+    ResetOnSpawn = false,
+    ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+    DisplayOrder = 9999
+})
+if syn and syn.protect_gui then syn.protect_gui(LoadingGui) end
+
+local LoadingBg = Create("Frame", {
+    Parent = LoadingGui,
+    BackgroundColor3 = Color3.fromRGB(8, 8, 12),
+    BorderSizePixel = 0,
+    Size = UDim2.new(1, 0, 1, 0)
+})
+
+local LoadingCenter = Create("Frame", {
+    Parent = LoadingBg,
+    BackgroundTransparency = 1,
+    AnchorPoint = Vector2.new(0.5, 0.5),
+    Position = UDim2.new(0.5, 0, 0.5, -20),
+    Size = UDim2.new(0, 200, 0, 200)
+})
+
+-- Rotating outer ring
+local RingOuter = Create("Frame", {
+    Parent = LoadingCenter,
+    BackgroundTransparency = 1,
+    AnchorPoint = Vector2.new(0.5, 0.5),
+    Position = UDim2.new(0.5, 0, 0.5, 0),
+    Size = UDim2.new(0, 80, 0, 80)
+})
+
+local RingOuterStroke = Create("UIStroke", {
+    Parent = RingOuter,
+    Color = UI.Theme.Accent,
+    Thickness = 3,
+    Transparency = 0.3
+})
+Create("UICorner", {CornerRadius = UDim.new(1, 0), Parent = RingOuter})
+
+local RingInner = Create("Frame", {
+    Parent = LoadingCenter,
+    BackgroundTransparency = 1,
+    AnchorPoint = Vector2.new(0.5, 0.5),
+    Position = UDim2.new(0.5, 0, 0.5, 0),
+    Size = UDim2.new(0, 50, 0, 50)
+})
+
+local RingInnerStroke = Create("UIStroke", {
+    Parent = RingInner,
+    Color = UI.Theme.Accent,
+    Thickness = 3,
+    Transparency = 0.6
+})
+Create("UICorner", {CornerRadius = UDim.new(1, 0), Parent = RingInner})
+
+-- Mouse icon in center
+local LoadingIcon = Create("ImageLabel", {
+    Parent = LoadingCenter,
+    BackgroundTransparency = 1,
+    AnchorPoint = Vector2.new(0.5, 0.5),
+    Position = UDim2.new(0.5, 0, 0.5, 0),
+    Size = UDim2.new(0, 28, 0, 28),
+    Image = "rbxassetid://7733970549",
+    ImageColor3 = UI.Theme.Accent
+})
+
+local LoadingTitle = Create("TextLabel", {
+    Parent = LoadingBg,
+    BackgroundTransparency = 1,
+    AnchorPoint = Vector2.new(0.5, 0),
+    Position = UDim2.new(0.5, 0, 0.5, 55),
+    Size = UDim2.new(0, 400, 0, 30),
+    Font = Enum.Font.GothamBold,
+    Text = "",
+    TextColor3 = UI.Theme.Text,
+    TextSize = 20
+})
+
+local LoadingSub = Create("TextLabel", {
+    Parent = LoadingBg,
+    BackgroundTransparency = 1,
+    AnchorPoint = Vector2.new(0.5, 0),
+    Position = UDim2.new(0.5, 0, 0.5, 85),
+    Size = UDim2.new(0, 400, 0, 20),
+    Font = Enum.Font.Gotham,
+    Text = "",
+    TextColor3 = UI.Theme.TextDim,
+    TextSize = 13
+})
+
+-- Spin animations
+local spinOuter = TweenService:Create(RingOuter, TweenInfo.new(2, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1), {Rotation = 360})
+local spinInner = TweenService:Create(RingInner, TweenInfo.new(1.5, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1), {Rotation = -360})
+spinOuter:Play()
+spinInner:Play()
+
+-- Typewriter effect
+local function TypeWrite(label, text, speed)
+    speed = speed or 0.05
+    label.Text = ""
+    for i = 1, #text do
+        label.Text = string.sub(text, 1, i)
+        task.wait(speed)
+    end
+end
+
+-- Loading sequence
+task.spawn(function()
+    TypeWrite(LoadingTitle, "Ratatouile Hub", 0.04)
+    task.wait(0.3)
+    TypeWrite(LoadingSub, "Loading modules...", 0.03)
+    task.wait(0.8)
+    LoadingSub.Text = "Connecting to services..."
+    task.wait(0.6)
+    LoadingSub.Text = "Ready."
+    task.wait(0.4)
+
+    Tween(LoadingBg, {BackgroundTransparency = 1}, 0.5)
+    Tween(LoadingCenter, {ImageTransparency = 1}, 0.5)
+    Tween(LoadingTitle, {TextTransparency = 1}, 0.5)
+    Tween(LoadingSub, {TextTransparency = 1}, 0.5)
+    Tween(RingOuterStroke, {Transparency = 1}, 0.5)
+    Tween(RingInnerStroke, {Transparency = 1}, 0.5)
+    Tween(LoadingIcon, {ImageTransparency = 1}, 0.5)
+
+    task.wait(0.6)
+    LoadingGui:Destroy()
+end)
+
+
+-- ==================== MAIN GUI ====================
+local ScreenGui = Create("ScreenGui", {
+    Name = "RatatouileHub",
+    Parent = ParentGui,
+    ResetOnSpawn = false,
+    ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+    DisplayOrder = 100
+})
+if syn and syn.protect_gui then syn.protect_gui(ScreenGui) end
+
+local MainFrame = Create("Frame", {
+    Name = "Main",
+    Parent = ScreenGui,
+    BackgroundColor3 = UI.Theme.Background,
+    BorderSizePixel = 0,
+    Size = UDim2.new(0, 680, 0, 460),
+    Position = UDim2.new(0.5, -340, 0.5, -230),
+    ClipsDescendants = true,
+    Visible = false
+})
+RoundCorners(MainFrame, 14)
+
+-- Shadow
+local Shadow = Create("ImageLabel", {
+    Name = "Shadow",
+    Parent = MainFrame,
+    BackgroundTransparency = 1,
+    Position = UDim2.new(0, -25, 0, -25),
+    Size = UDim2.new(1, 50, 1, 50),
+    ZIndex = 0,
+    Image = "rbxassetid://5554236805",
+    ImageColor3 = Color3.fromRGB(0, 0, 0),
+    ImageTransparency = 0.5,
+    ScaleType = Enum.ScaleType.Slice,
+    SliceCenter = Rect.new(23, 23, 277, 277)
+})
+
+-- Title Bar
+local TitleBar = Create("Frame", {
+    Name = "TitleBar",
+    Parent = MainFrame,
+    BackgroundColor3 = UI.Theme.Sidebar,
+    BorderSizePixel = 0,
+    Size = UDim2.new(1, 0, 0, 44)
+})
+
+local TitleIcon = Create("ImageLabel", {
+    Name = "Icon",
+    Parent = TitleBar,
+    BackgroundTransparency = 1,
+    Size = UDim2.new(0, 24, 0, 24),
+    Position = UDim2.new(0, 14, 0.5, -12),
+    Image = "rbxassetid://7733970549",
+    ImageColor3 = UI.Theme.Accent
+})
+
+local TitleLabel = Create("TextLabel", {
+    Name = "Title",
+    Parent = TitleBar,
+    BackgroundTransparency = 1,
+    Position = UDim2.new(0, 44, 0, 0),
+    Size = UDim2.new(0, 200, 1, 0),
+    Font = Enum.Font.GothamBold,
+    Text = "Ratatouile Hub",
+    TextColor3 = UI.Theme.Text,
+    TextSize = 16,
+    TextXAlignment = Enum.TextXAlignment.Left
+})
+
+local SubTitle = Create("TextLabel", {
+    Name = "SubTitle",
+    Parent = TitleBar,
+    BackgroundTransparency = 1,
+    Position = UDim2.new(0, 162, 0, 0),
+    Size = UDim2.new(0, 200, 1, 0),
+    Font = Enum.Font.Gotham,
+    Text = "  |  Catalog Avatar Creator",
+    TextColor3 = UI.Theme.TextDim,
+    TextSize = 12,
+    TextXAlignment = Enum.TextXAlignment.Left
+})
+
+-- Close Button
+local CloseBtn = Create("TextButton", {
+    Name = "Close",
+    Parent = TitleBar,
+    BackgroundTransparency = 1,
+    Position = UDim2.new(1, -38, 0.5, -11),
+    Size = UDim2.new(0, 22, 0, 22),
+    Font = Enum.Font.GothamBold,
+    Text = "×",
+    TextColor3 = UI.Theme.TextDim,
+    TextSize = 24
+})
+
+local MinimizeBtn = Create("TextButton", {
+    Name = "Minimize",
+    Parent = TitleBar,
+    BackgroundTransparency = 1,
+    Position = UDim2.new(1, -66, 0.5, -11),
+    Size = UDim2.new(0, 22, 0, 22),
+    Font = Enum.Font.GothamBold,
+    Text = "−",
+    TextColor3 = UI.Theme.TextDim,
+    TextSize = 22
+})
+
+-- Sidebar
+local Sidebar = Create("Frame", {
+    Name = "Sidebar",
+    Parent = MainFrame,
+    BackgroundColor3 = UI.Theme.Sidebar,
+    BorderSizePixel = 0,
+    Position = UDim2.new(0, 0, 0, 44),
+    Size = UDim2.new(0, 170, 1, -44)
+})
+
+local SidebarLine = Create("Frame", {
+    Name = "Line",
+    Parent = Sidebar,
+    BackgroundColor3 = UI.Theme.Border,
+    BorderSizePixel = 0,
+    Position = UDim2.new(1, 0, 0, 0),
+    Size = UDim2.new(0, 1, 1, 0)
+})
+
+local TabContainer = Create("ScrollingFrame", {
+    Name = "Tabs",
+    Parent = Sidebar,
+    BackgroundTransparency = 1,
+    Position = UDim2.new(0, 0, 0, 10),
+    Size = UDim2.new(1, 0, 1, -20),
+    ScrollBarThickness = 0,
+    CanvasSize = UDim2.new(0, 0, 0, 0)
+})
+
+local TabListLayout = Create("UIListLayout", {
+    Parent = TabContainer,
+    Padding = UDim.new(0, 5),
+    SortOrder = Enum.SortOrder.LayoutOrder
+})
+
+-- Content Area
+local ContentFrame = Create("Frame", {
+    Name = "Content",
+    Parent = MainFrame,
+    BackgroundTransparency = 1,
+    Position = UDim2.new(0, 170, 0, 44),
+    Size = UDim2.new(1, -170, 1, -44)
+})
+
+-- Active Indicator
+local ActiveIndicator = Create("Frame", {
+    Name = "Indicator",
+    Parent = Sidebar,
+    BackgroundColor3 = UI.Theme.Accent,
+    BorderSizePixel = 0,
+    Size = UDim2.new(0, 3, 0, 38),
+    Position = UDim2.new(0, 0, 0, 10),
+    ZIndex = 2
+})
+RoundCorners(ActiveIndicator, 2)
+
+-- ==================== DRAGGABLE (FIXED) ====================
+local dragging, dragInput, dragStart, startPos
+
+TitleBar.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = MainFrame.Position
+
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+TitleBar.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        local delta = input.Position - dragStart
+        MainFrame.Position = UDim2.new(
+            startPos.X.Scale, startPos.X.Offset + delta.X,
+            startPos.Y.Scale, startPos.Y.Offset + delta.Y
+        )
+    end
+end)
+
+-- ==================== COMPONENT BUILDERS ====================
+local Components = {}
+
+function Components.Section(parent, text)
+    local section = Create("Frame", {
+        Parent = parent,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(1, -20, 0, 28)
+    })
+    local label = Create("TextLabel", {
+        Parent = section,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(1, 0, 1, 0),
+        Font = Enum.Font.GothamBold,
+        Text = text,
+        TextColor3 = UI.Theme.Text,
+        TextSize = 13,
+        TextXAlignment = Enum.TextXAlignment.Left
+    })
+    local line = Create("Frame", {
+        Parent = section,
+        BackgroundColor3 = UI.Theme.Border,
+        BorderSizePixel = 0,
+        Position = UDim2.new(0, 0, 1, -2),
+        Size = UDim2.new(1, 0, 0, 1)
+    })
+    return section
+end
+
+function Components.Paragraph(parent, title, content)
+    local frame = Create("Frame", {
+        Parent = parent,
+        BackgroundColor3 = UI.Theme.Surface,
+        BorderSizePixel = 0,
+        Size = UDim2.new(1, -20, 0, 60),
+        AutomaticSize = Enum.AutomaticSize.Y
+    })
+    RoundCorners(frame, 8)
+    Create("UIPadding", {
+        Parent = frame,
+        PaddingLeft = UDim.new(0, 12),
+        PaddingRight = UDim.new(0, 12),
+        PaddingTop = UDim.new(0, 10),
+        PaddingBottom = UDim.new(0, 10)
+    })
+    local titleLabel = Create("TextLabel", {
+        Parent = frame,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(1, 0, 0, 18),
+        Font = Enum.Font.GothamBold,
+        Text = title,
+        TextColor3 = UI.Theme.Text,
+        TextSize = 13,
+        TextXAlignment = Enum.TextXAlignment.Left
+    })
+    local contentLabel = Create("TextLabel", {
+        Parent = frame,
+        BackgroundTransparency = 1,
+        Position = UDim2.new(0, 0, 0, 22),
+        Size = UDim2.new(1, 0, 0, 16),
+        Font = Enum.Font.Gotham,
+        Text = content,
+        TextColor3 = UI.Theme.TextDim,
+        TextSize = 12,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextWrapped = true,
+        AutomaticSize = Enum.AutomaticSize.Y
+    })
+    return frame, contentLabel
+end
+
+function Components.Button(parent, text, callback)
+    local btn = Create("TextButton", {
+        Parent = parent,
+        BackgroundColor3 = UI.Theme.Surface,
+        BorderSizePixel = 0,
+        Size = UDim2.new(1, -20, 0, 38),
+        Font = Enum.Font.GothamBold,
+        Text = text,
+        TextColor3 = UI.Theme.Text,
+        TextSize = 13,
+        AutoButtonColor = false
+    })
+    RoundCorners(btn, 8)
+    local stroke = Create("UIStroke", {Parent = btn, Color = UI.Theme.Border, Thickness = 1})
+    btn.MouseEnter:Connect(function() Tween(btn, {BackgroundColor3 = UI.Theme.SurfaceHover}, 0.15) end)
+    btn.MouseLeave:Connect(function() Tween(btn, {BackgroundColor3 = UI.Theme.Surface}, 0.15) end)
+    btn.MouseButton1Down:Connect(function() Tween(btn, {BackgroundColor3 = UI.Theme.SurfaceActive}, 0.1) end)
+    btn.MouseButton1Up:Connect(function() Tween(btn, {BackgroundColor3 = UI.Theme.SurfaceHover}, 0.1) end)
+    btn.MouseButton1Click:Connect(function() pcall(callback) end)
+    return btn
+end
+
+function Components.Toggle(parent, text, default, callback)
+    local frame = Create("Frame", {
+        Parent = parent,
+        BackgroundColor3 = UI.Theme.Surface,
+        BorderSizePixel = 0,
+        Size = UDim2.new(1, -20, 0, 44)
+    })
+    RoundCorners(frame, 8)
+    local label = Create("TextLabel", {
+        Parent = frame,
+        BackgroundTransparency = 1,
+        Position = UDim2.new(0, 14, 0, 0),
+        Size = UDim2.new(1, -70, 1, 0),
+        Font = Enum.Font.GothamBold,
+        Text = text,
+        TextColor3 = UI.Theme.Text,
+        TextSize = 13,
+        TextXAlignment = Enum.TextXAlignment.Left
+    })
+    local toggleBtn = Create("Frame", {
+        Parent = frame,
+        BackgroundColor3 = default and UI.Theme.ToggleOn or UI.Theme.ToggleOff,
+        BorderSizePixel = 0,
+        Position = UDim2.new(1, -52, 0.5, -11),
+        Size = UDim2.new(0, 42, 0, 22),
+        ZIndex = 2
+    })
+    RoundCorners(toggleBtn, 11)
+    local knob = Create("Frame", {
+        Parent = toggleBtn,
+        BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+        BorderSizePixel = 0,
+        Position = default and UDim2.new(1, -19, 0.5, -7) or UDim2.new(0, 2, 0.5, -7),
+        Size = UDim2.new(0, 14, 0, 14),
+        ZIndex = 3
+    })
+    RoundCorners(knob, 7)
+    local enabled = default
+    local clickArea = Create("TextButton", {Parent = frame, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, 0), Text = ""})
+    clickArea.MouseButton1Click:Connect(function()
+        enabled = not enabled
+        Tween(toggleBtn, {BackgroundColor3 = enabled and UI.Theme.ToggleOn or UI.Theme.ToggleOff}, 0.2)
+        Tween(knob, {Position = enabled and UDim2.new(1, -19, 0.5, -7) or UDim2.new(0, 2, 0.5, -7)}, 0.2)
+        pcall(callback, enabled)
+    end)
+    return frame, function() return enabled end
+end
+
+function Components.Input(parent, text, placeholder, default, callback)
+    local frame = Create("Frame", {
+        Parent = parent,
+        BackgroundColor3 = UI.Theme.Surface,
+        BorderSizePixel = 0,
+        Size = UDim2.new(1, -20, 0, 70)
+    })
+    RoundCorners(frame, 8)
+    local label = Create("TextLabel", {
+        Parent = frame,
+        BackgroundTransparency = 1,
+        Position = UDim2.new(0, 14, 0, 8),
+        Size = UDim2.new(1, -28, 0, 18),
+        Font = Enum.Font.GothamBold,
+        Text = text,
+        TextColor3 = UI.Theme.Text,
+        TextSize = 13,
+        TextXAlignment = Enum.TextXAlignment.Left
+    })
+    local inputBox = Create("TextBox", {
+        Parent = frame,
+        BackgroundColor3 = UI.Theme.Background,
+        BorderSizePixel = 0,
+        Position = UDim2.new(0, 10, 0, 32),
+        Size = UDim2.new(1, -20, 0, 28),
+        Font = Enum.Font.Gotham,
+        Text = default or "",
+        PlaceholderText = placeholder or "",
+        PlaceholderColor3 = UI.Theme.TextDim,
+        TextColor3 = UI.Theme.Text,
+        TextSize = 13,
+        ClearTextOnFocus = false
+    })
+    RoundCorners(inputBox, 6)
+    local stroke = Create("UIStroke", {Parent = inputBox, Color = UI.Theme.Border, Thickness = 1})
+    inputBox.Focused:Connect(function() Tween(stroke, {Color = UI.Theme.Accent}, 0.2) end)
+    inputBox.FocusLost:Connect(function() Tween(stroke, {Color = UI.Theme.Border}, 0.2); pcall(callback, inputBox.Text) end)
+    return frame, inputBox
+end
+
+function Components.Dropdown(parent, text, options, default, callback)
+    local frame = Create("Frame", {
+        Parent = parent,
+        BackgroundColor3 = UI.Theme.Surface,
+        BorderSizePixel = 0,
+        Size = UDim2.new(1, -20, 0, 70)
+    })
+    RoundCorners(frame, 8)
+    local label = Create("TextLabel", {
+        Parent = frame,
+        BackgroundTransparency = 1,
+        Position = UDim2.new(0, 14, 0, 8),
+        Size = UDim2.new(1, -28, 0, 18),
+        Font = Enum.Font.GothamBold,
+        Text = text,
+        TextColor3 = UI.Theme.Text,
+        TextSize = 13,
+        TextXAlignment = Enum.TextXAlignment.Left
+    })
+    local selected = default or (options and options[1]) or ""
+    local dropBtn = Create("TextButton", {
+        Parent = frame,
+        BackgroundColor3 = UI.Theme.Background,
+        BorderSizePixel = 0,
+        Position = UDim2.new(0, 10, 0, 32),
+        Size = UDim2.new(1, -20, 0, 28),
+        Font = Enum.Font.Gotham,
+        Text = selected,
+        TextColor3 = UI.Theme.Text,
+        TextSize = 13,
+        AutoButtonColor = false
+    })
+    RoundCorners(dropBtn, 6)
+    local stroke = Create("UIStroke", {Parent = dropBtn, Color = UI.Theme.Border, Thickness = 1})
+    local arrow = Create("ImageLabel", {
+        Parent = dropBtn,
+        BackgroundTransparency = 1,
+        Position = UDim2.new(1, -26, 0.5, -6),
+        Size = UDim2.new(0, 12, 0, 12),
+        Image = "rbxassetid://6031091004",
+        ImageColor3 = UI.Theme.TextDim,
+        Rotation = 0
+    })
+    local dropFrame = Create("Frame", {
+        Parent = frame,
+        BackgroundColor3 = UI.Theme.Background,
+        BorderSizePixel = 0,
+        Position = UDim2.new(0, 10, 0, 64),
+        Size = UDim2.new(1, -20, 0, 0),
+        ClipsDescendants = true,
+        ZIndex = 10,
+        Visible = false
+    })
+    RoundCorners(dropFrame, 6)
+    Create("UIStroke", {Parent = dropFrame, Color = UI.Theme.Border, Thickness = 1})
+    local dropList = Create("UIListLayout", {Parent = dropFrame, Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder})
+    local open = false
+    local function buildOptions()
+        for _, child in ipairs(dropFrame:GetChildren()) do if child:IsA("TextButton") then child:Destroy() end end
+        for _, opt in ipairs(options or {}) do
+            local optBtn = Create("TextButton", {
+                Parent = dropFrame,
+                BackgroundColor3 = UI.Theme.Background,
+                BorderSizePixel = 0,
+                Size = UDim2.new(1, 0, 0, 28),
+                Font = Enum.Font.Gotham,
+                Text = opt,
+                TextColor3 = UI.Theme.Text,
+                TextSize = 12,
+                AutoButtonColor = false
+            })
+            optBtn.MouseEnter:Connect(function() Tween(optBtn, {BackgroundColor3 = UI.Theme.SurfaceHover}, 0.15) end)
+            optBtn.MouseLeave:Connect(function() Tween(optBtn, {BackgroundColor3 = UI.Theme.Background}, 0.15) end)
+            optBtn.MouseButton1Click:Connect(function()
+                selected = opt; dropBtn.Text = opt; open = false
+                Tween(dropFrame, {Size = UDim2.new(1, -20, 0, 0)}, 0.2)
+                task.delay(0.2, function() dropFrame.Visible = false end)
+                arrow.Rotation = 0
+                pcall(callback, opt)
+            end)
+        end
+    end
+    buildOptions()
+    dropBtn.MouseButton1Click:Connect(function()
+        open = not open
+        if open then
+            dropFrame.Visible = true
+            Tween(dropFrame, {Size = UDim2.new(1, -20, 0, math.min(#options * 30, 150))}, 0.2)
+            Tween(arrow, {Rotation = 180}, 0.2)
+        else
+            Tween(dropFrame, {Size = UDim2.new(1, -20, 0, 0)}, 0.2)
+            task.delay(0.2, function() dropFrame.Visible = false end)
+            arrow.Rotation = 0
+        end
+    end)
+    return frame
+end
+
+-- User Card component for Script Users tab
+function Components.UserCard(parent, playerName, userId, jobId, onJoin)
+    local card = Create("Frame", {
+        Parent = parent,
+        BackgroundColor3 = UI.Theme.Surface,
+        BorderSizePixel = 0,
+        Size = UDim2.new(1, -20, 0, 64)
+    })
+    RoundCorners(card, 10)
+
+    local avatar = Create("ImageLabel", {
+        Parent = card,
+        BackgroundColor3 = UI.Theme.Background,
+        BorderSizePixel = 0,
+        Position = UDim2.new(0, 10, 0.5, -22),
+        Size = UDim2.new(0, 44, 0, 44),
+        Image = "rbxthumb://type=AvatarHeadShot&id=" .. tostring(userId) .. "&w=150&h=150"
+    })
+    RoundCorners(avatar, 8)
+
+    local nameLabel = Create("TextLabel", {
+        Parent = card,
+        BackgroundTransparency = 1,
+        Position = UDim2.new(0, 64, 0, 10),
+        Size = UDim2.new(1, -140, 0, 18),
+        Font = Enum.Font.GothamBold,
+        Text = playerName,
+        TextColor3 = UI.Theme.Text,
+        TextSize = 13,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextTruncate = Enum.TextTruncate.AtEnd
+    })
+
+    local idLabel = Create("TextLabel", {
+        Parent = card,
+        BackgroundTransparency = 1,
+        Position = UDim2.new(0, 64, 0, 30),
+        Size = UDim2.new(1, -140, 0, 14),
+        Font = Enum.Font.Gotham,
+        Text = "Server: " .. string.sub(tostring(jobId), 1, 8) .. "...",
+        TextColor3 = UI.Theme.TextDim,
+        TextSize = 11,
+        TextXAlignment = Enum.TextXAlignment.Left
+    })
+
+    local joinBtn = Create("TextButton", {
+        Parent = card,
+        BackgroundColor3 = UI.Theme.Accent,
+        BorderSizePixel = 0,
+        Position = UDim2.new(1, -70, 0.5, -14),
+        Size = UDim2.new(0, 58, 0, 28),
+        Font = Enum.Font.GothamBold,
+        Text = "Join",
+        TextColor3 = Color3.fromRGB(255, 255, 255),
+        TextSize = 12,
+        AutoButtonColor = false
+    })
+    RoundCorners(joinBtn, 6)
+
+    joinBtn.MouseEnter:Connect(function() Tween(joinBtn, {BackgroundColor3 = UI.Theme.AccentDark}, 0.15) end)
+    joinBtn.MouseLeave:Connect(function() Tween(joinBtn, {BackgroundColor3 = UI.Theme.Accent}, 0.15) end)
+    joinBtn.MouseButton1Click:Connect(function()
+        pcall(onJoin)
+    end)
+
+    return card
+end
+
+
+-- ==================== TAB SYSTEM ====================
+local Pages = {}
+local CurrentTab = nil
+local TabButtons = {}
+
+local function CreateTab(name, iconId)
+    local btn = Create("TextButton", {
+        Parent = TabContainer,
+        BackgroundColor3 = UI.Theme.Sidebar,
+        BorderSizePixel = 0,
+        Size = UDim2.new(1, -10, 0, 38),
+        Position = UDim2.new(0, 5, 0, 0),
+        Font = Enum.Font.GothamBold,
+        Text = "",
+        TextColor3 = UI.Theme.TextDim,
+        TextSize = 13,
+        AutoButtonColor = false
+    })
+    RoundCorners(btn, 6)
+
+    local icon = Create("ImageLabel", {
+        Parent = btn,
+        BackgroundTransparency = 1,
+        Position = UDim2.new(0, 10, 0.5, -9),
+        Size = UDim2.new(0, 18, 0, 18),
+        Image = iconId or "",
+        ImageColor3 = UI.Theme.TextDim
+    })
+
+    local label = Create("TextLabel", {
+        Parent = btn,
+        BackgroundTransparency = 1,
+        Position = UDim2.new(0, 34, 0, 0),
+        Size = UDim2.new(1, -40, 1, 0),
+        Font = Enum.Font.GothamBold,
+        Text = name,
+        TextColor3 = UI.Theme.TextDim,
+        TextSize = 13,
+        TextXAlignment = Enum.TextXAlignment.Left
+    })
+
+    local page = Create("ScrollingFrame", {
+        Parent = ContentFrame,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(1, 0, 1, 0),
+        ScrollBarThickness = 3,
+        ScrollBarImageColor3 = UI.Theme.Border,
+        CanvasSize = UDim2.new(0, 0, 0, 0),
+        Visible = false
+    })
+
+    local layout = Create("UIListLayout", {
+        Parent = page,
+        Padding = UDim.new(0, 8),
+        SortOrder = Enum.SortOrder.LayoutOrder
+    })
+
+    Create("UIPadding", {
+        Parent = page,
+        PaddingLeft = UDim.new(0, 10),
+        PaddingRight = UDim.new(0, 10),
+        PaddingTop = UDim.new(0, 12),
+        PaddingBottom = UDim.new(0, 20)
+    })
+
+    layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+        page.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y + 30)
+    end)
+
+    table.insert(TabButtons, btn)
+    Pages[name] = page
+
+    btn.MouseEnter:Connect(function()
+        if CurrentTab ~= name then
+            Tween(btn, {BackgroundColor3 = UI.Theme.Surface}, 0.15)
+        end
+    end)
+    btn.MouseLeave:Connect(function()
+        if CurrentTab ~= name then
+            Tween(btn, {BackgroundColor3 = UI.Theme.Sidebar}, 0.15)
+        end
+    end)
+    btn.MouseButton1Click:Connect(function()
+        if CurrentTab == name then return end
+
+        if CurrentTab then
+            local oldBtn = TabButtons[CurrentTab]
+            if oldBtn then
+                Tween(oldBtn, {BackgroundColor3 = UI.Theme.Sidebar}, 0.2)
+                oldBtn:FindFirstChildOfClass("TextLabel").TextColor3 = UI.Theme.TextDim
+                oldBtn:FindFirstChildOfClass("ImageLabel").ImageColor3 = UI.Theme.TextDim
+            end
+            Pages[CurrentTab].Visible = false
+        end
+
+        CurrentTab = name
+        Tween(btn, {BackgroundColor3 = UI.Theme.Surface}, 0.2)
+        label.TextColor3 = UI.Theme.Accent
+        icon.ImageColor3 = UI.Theme.Accent
+
+        Tween(ActiveIndicator, {Position = UDim2.new(0, 0, 0, btn.AbsolutePosition.Y - Sidebar.AbsolutePosition.Y + 10)}, 0.2)
+
+        page.Visible = true
+        page.CanvasPosition = Vector2.new(0, 0)
+    end)
+
+    return page
+end
+
+-- ==================== TOGGLE VISIBILITY ====================
+local UIVisible = true
+getgenv().ToggleKey = "V"
+
+function ToggleUI()
+    UIVisible = not UIVisible
+    if UIVisible then
+        MainFrame.Visible = true
+        Tween(MainFrame, {Size = UDim2.new(0, 680, 0, 460)}, 0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+    else
+        Tween(MainFrame, {Size = UDim2.new(0, 0, 0, 0)}, 0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+        task.delay(0.25, function()
+            if not UIVisible then MainFrame.Visible = false end
+        end)
+    end
+end
+
+CloseBtn.MouseButton1Click:Connect(ToggleUI)
+MinimizeBtn.MouseButton1Click:Connect(ToggleUI)
+
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed then return end
+    if input.KeyCode.Name == getgenv().ToggleKey then
+        ToggleUI()
+    end
+end)
+
+-- ==================== ICONS ====================
+local Icons = {
+    Info = "rbxassetid://7733965386",
+    User = "rbxassetid://7733955511",
+    Users = "rbxassetid://7733955511",
+    Shirt = "rbxassetid://7734053426",
+    Message = "rbxassetid://7734042071",
+    Globe = "rbxassetid://7733964719",
+    Settings = "rbxassetid://7734053495",
+    Activity = "rbxassetid://7733655755"
+}
+
+-- ==================== OVERHEAD TAG SYSTEM ====================
+local function AddOverheadTag(character, isLocal)
+    if not character then return end
+    local head = character:FindFirstChild("Head")
+    if not head then
+        character:WaitForChild("Head", 3)
+        head = character:FindFirstChild("Head")
+        if not head then return end
+    end
+
+    -- Remove existing
+    local existing = head:FindFirstChild("RatatouileTag")
+    if existing then existing:Destroy() end
+
+    local billboard = Create("BillboardGui", {
+        Name = "RatatouileTag",
+        Parent = head,
+        Size = UDim2.new(0, 130, 0, 28),
+        StudsOffset = Vector3.new(0, 2.6, 0),
+        AlwaysOnTop = false,
+        MaxDistance = 100
+    })
+
+    local bg = Create("Frame", {
+        Parent = billboard,
+        BackgroundColor3 = UI.Theme.Accent,
+        BackgroundTransparency = 0.15,
+        BorderSizePixel = 0,
+        Size = UDim2.new(1, 0, 1, 0),
+        Position = UDim2.new(0, 0, 0, 0)
+    })
+    RoundCorners(bg, 6)
+
+    local icon = Create("ImageLabel", {
+        Parent = bg,
+        BackgroundTransparency = 1,
+        Position = UDim2.new(0, 6, 0.5, -7),
+        Size = UDim2.new(0, 14, 0, 14),
+        Image = "rbxassetid://7733970549",
+        ImageColor3 = Color3.fromRGB(255, 255, 255)
+    })
+
+    local label = Create("TextLabel", {
+        Parent = bg,
+        BackgroundTransparency = 1,
+        Position = UDim2.new(0, 24, 0, 0),
+        Size = UDim2.new(1, -28, 1, 0),
+        Font = Enum.Font.GothamBold,
+        Text = "Ratatouile User",
+        TextColor3 = Color3.fromRGB(255, 255, 255),
+        TextSize = 11,
+        TextXAlignment = Enum.TextXAlignment.Left
+    })
+
+    -- Glow effect
+    local glow = Create("UIStroke", {
+        Parent = bg,
+        Color = UI.Theme.Accent,
+        Thickness = 1,
+        Transparency = 0.5
+    })
+
+    -- Pulse animation
+    if isLocal then
+        task.spawn(function()
+            while billboard and billboard.Parent do
+                Tween(glow, {Transparency = 0.2}, 1)
+                task.wait(1)
+                if not billboard or not billboard.Parent then break end
+                Tween(glow, {Transparency = 0.7}, 1)
+                task.wait(1)
+            end
+        end)
+    end
+end
+
+-- Mark self as script user
+local function MarkSelf()
+    local char = LocalPlayer.Character
+    if char then
+        local val = Instance.new("BoolValue")
+        val.Name = "RatatouileUser"
+        val.Value = true
+        val.Parent = char
+        AddOverheadTag(char, true)
+    end
+end
+
+LocalPlayer.CharacterAdded:Connect(function(char)
+    task.wait(0.5)
+    MarkSelf()
+end)
+
+if LocalPlayer.Character then
+    MarkSelf()
+end
+
+-- Detect other script users
+local function CheckPlayerForTag(player)
+    if player == LocalPlayer then return end
+    local char = player.Character
+    if not char then return end
+    local hasTag = char:FindFirstChild("RatatouileUser")
+    if hasTag then
+        AddOverheadTag(char, false)
+    end
+end
+
+for _, p in ipairs(Players:GetPlayers()) do
+    CheckPlayerForTag(p)
+end
+
+Players.PlayerAdded:Connect(function(p)
+    p.CharacterAdded:Connect(function(char)
+        task.wait(1)
+        CheckPlayerForTag(p)
+    end)
+end)
+
+-- ==================== RGB BODY (FIXED) ====================
+local function SetRainbowBody(color)
+    local char = LocalPlayer.Character
+    if not char then return end
+
+    -- Method 1: BodyColors (older rigs)
+    local bodyColors = char:FindFirstChildOfClass("BodyColors")
+    if bodyColors then
+        pcall(function()
+            bodyColors.HeadColor3 = color
+            bodyColors.TorsoColor3 = color
+            bodyColors.LeftArmColor3 = color
+            bodyColors.RightArmColor3 = color
+            bodyColors.LeftLegColor3 = color
+            bodyColors.RightLegColor3 = color
+        end)
+    end
+
+    -- Method 2: MeshPart based (R15/Rthro)
+    for _, part in ipairs(char:GetDescendants()) do
+        if part:IsA("MeshPart") and part.Name ~= "HumanoidRootPart" then
+            if table.find({"Head", "UpperTorso", "LowerTorso", "LeftUpperArm", "LeftLowerArm", "LeftHand",
+                "RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot",
+                "RightUpperLeg", "RightLowerLeg", "RightFoot", "Torso"}, part.Name) then
+                pcall(function() part.Color = color end)
+            end
+        end
+    end
+
+    -- Method 3: HumanoidDescription (Catalog Avatar Creator specific)
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if hum then
+        pcall(function()
+            local desc = hum:GetAppliedDescription() or Instance.new("HumanoidDescription")
+            desc.HeadColor = color
+            desc.TorsoColor = color
+            desc.LeftArmColor = color
+            desc.RightArmColor = color
+            desc.LeftLegColor = color
+            desc.RightLegColor = color
+            hum:ApplyDescription(desc)
+        end)
+    end
+end
+
+-- ==================== BUILD TABS ====================
+
+-- INFO TAB
+local InfoPage = CreateTab("Info", Icons.Info)
+Components.Section(InfoPage, "EXECUTOR INFO")
+local infoFrame, infoContent = Components.Paragraph(InfoPage, "Details", 
+    "Executor: " .. ExecutorName .. 
+    "\nUser: " .. LocalPlayer.Name .. 
+    "\nDisplay: " .. LocalPlayer.DisplayName .. 
+    "\nUserID: " .. LocalPlayer.UserId)
+infoFrame.Size = UDim2.new(1, -20, 0, 95)
+
+Components.Section(InfoPage, "ABOUT")
+local aboutFrame = Components.Paragraph(InfoPage, "Ratatouile Hub", 
+    "Advanced catalog avatar editor with player copying, server hopping, and utility features. Made specifically for Catalog Avatar Creator game.")
+aboutFrame.Size = UDim2.new(1, -20, 0, 80)
+
+-- AVATAR COPIER TAB
+local CopierPage = CreateTab("Avatar Copier", Icons.User)
+Components.Section(CopierPage, "COPY SETTINGS")
+
+local clickToggle = Components.Toggle(CopierPage, "Click To Copy", false, function(v)
+    getgenv().ClickToCopy = v
+end)
+
+local autoWearToggle = Components.Toggle(CopierPage, "Auto Wear On Copy", false, function(v)
+    getgenv().AutoWearOnCopy = v
+end)
+
+Components.Section(CopierPage, "ACTIONS")
+
+getgenv().CopyAvatar = function(targetPlayer)
+    if not CatalogModule then
+        warn("CatalogModule not found!")
+        return false
+    end
+    local targetChar = targetPlayer and targetPlayer.Character
+    local targetHumanoid = targetChar and targetChar:FindFirstChildOfClass("Humanoid")
+    if not targetHumanoid then return false end
+    local success = pcall(function()
+        local desc = targetHumanoid:GetAppliedDescription()
+        local rig = targetHumanoid.RigType
+        ReplicatedStorage.CatalogGuiRemote:InvokeServer({
+            Action = "CreateAndWearHumanoidDescription",
+            Properties = CatalogModule:ToDictionary(desc),
+            RigType = rig
+        })
+    end)
+    return success
+end
+
+Components.Button(CopierPage, "Wear Avatar", function()
+    if getgenv().LastCopiedDesc then
+        local char = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+        local hum = char:WaitForChild("Humanoid")
+        pcall(function() hum:ApplyDescription(getgenv().LastCopiedDesc) end)
+    end
+end)
+
+Components.Button(CopierPage, "Reset to Roblox Avatar", function()
+    local char = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+    local hum = char:WaitForChild("Humanoid")
+    local s, desc = pcall(function() return Players:GetHumanoidDescriptionFromUserId(LocalPlayer.UserId) end)
+    if s and desc then pcall(function() hum:ApplyDescription(desc) end) end
+end)
+
+Components.Button(CopierPage, "Save Currently Wearing Outfit", function()
+    pcall(function()
+        ReplicatedStorage.Events.SavedOutfitsRemote:InvokeServer({
+            OutfitName = "Saved-Fit-" .. tostring(math.random(1000, 9999)),
+            Configs = {},
+            Action = "CreateNewOutfit"
+        })
+    end)
+end)
+
+Components.Button(CopierPage, "Save Everyone's Avatar", function()
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer then
+            pcall(function()
+                local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+                if hum then
+                    ReplicatedStorage.Events.SavedOutfitsRemote:InvokeServer({
+                        OutfitName = plr.Name .. "-Fit",
+                        Configs = {},
+                        Action = "CreateNewOutfit"
+                    })
+                end
+            end)
+        end
+    end
+end)
+
+Mouse.Button1Down:Connect(function()
+    if not getgenv().ClickToCopy then return end
+    local target = Mouse.Target
+    if not target then return end
+    local model = target:FindFirstAncestorOfClass("Model")
+    if not model then return end
+    local player = Players:GetPlayerFromCharacter(model)
+    if not player or player == LocalPlayer then return end
+    local hum = model:FindFirstChildOfClass("Humanoid")
+    if not hum then return end
+    local s, desc = pcall(function() return hum:GetAppliedDescription() end)
+    if s and desc then
+        getgenv().LastCopiedDesc = desc
+        if getgenv().AutoWearOnCopy then
+            getgenv().CopyAvatar(player)
+        end
+    end
+end)
+
+
+-- PLAYERS TAB
+local PlayersPage = CreateTab("Players", Icons.Users)
+Components.Section(PlayersPage, "TARGET PLAYER")
+local targetInputFrame, targetInputBox = Components.Input(PlayersPage, "Username or Display", "Enter name...", "", function(v) end)
+
+Components.Section(PlayersPage, "TELEPORT")
+
+local loopGotoToggle = Components.Toggle(PlayersPage, "Loop Goto", false, function(v)
+    if v then
+        getgenv().LoopGotoConn = RunService.Heartbeat:Connect(function()
+            if not getgenv().LoopGotoEnabled then return end
+            local tName = targetInputBox.Text:lower()
+            if tName == "" then return end
+            for _, p in ipairs(Players:GetPlayers()) do
+                if p.Name:lower():sub(1, #tName) == tName or p.DisplayName:lower():sub(1, #tName) == tName then
+                    if p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                        local myChar = LocalPlayer.Character
+                        if myChar and myChar:FindFirstChild("HumanoidRootPart") then
+                            myChar.HumanoidRootPart.CFrame = p.Character.HumanoidRootPart.CFrame + Vector3.new(0, 3, 0)
+                        end
+                    end
+                    break
+                end
+            end
+        end)
+        getgenv().LoopGotoEnabled = true
+    else
+        getgenv().LoopGotoEnabled = false
+        if getgenv().LoopGotoConn then getgenv().LoopGotoConn:Disconnect() end
+    end
+end)
+
+Components.Button(PlayersPage, "Teleport to Player", function()
+    local tName = targetInputBox.Text:lower()
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p.Name:lower():sub(1, #tName) == tName or p.DisplayName:lower():sub(1, #tName) == tName then
+            if p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                local myChar = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+                if myChar:FindFirstChild("HumanoidRootPart") then
+                    myChar.HumanoidRootPart.CFrame = p.Character.HumanoidRootPart.CFrame
+                end
+            end
+            break
+        end
+    end
+end)
+
+Components.Button(PlayersPage, "Tween Teleport", function()
+    local tName = targetInputBox.Text:lower()
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p.Name:lower():sub(1, #tName) == tName or p.DisplayName:lower():sub(1, #tName) == tName then
+            if p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                local myChar = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+                local hrp = myChar:WaitForChild("HumanoidRootPart")
+                local t = TweenService:Create(hrp, TweenInfo.new(1, Enum.EasingStyle.Quad), {CFrame = p.Character.HumanoidRootPart.CFrame})
+                t:Play()
+            end
+            break
+        end
+    end
+end)
+
+Components.Section(PlayersPage, "SPECTATE")
+
+local spectateToggle = Components.Toggle(PlayersPage, "Spectate Player", false, function(v)
+    if v then
+        local tName = targetInputBox.Text:lower()
+        for _, p in ipairs(Players:GetPlayers()) do
+            if p.Name:lower():sub(1, #tName) == tName or p.DisplayName:lower():sub(1, #tName) == tName then
+                if p.Character then
+                    local hum = p.Character:FindFirstChildOfClass("Humanoid")
+                    if hum then workspace.CurrentCamera.CameraSubject = hum end
+                end
+                break
+            end
+        end
+    else
+        local myChar = LocalPlayer.Character
+        if myChar then
+            local hum = myChar:FindFirstChildOfClass("Humanoid")
+            if hum then workspace.CurrentCamera.CameraSubject = hum end
+        end
+    end
+end)
+
+local stareToggle = Components.Toggle(PlayersPage, "Stare at Player", false, function(v)
+    if v then
+        getgenv().StareConn = RunService.Heartbeat:Connect(function()
+            if not getgenv().StareEnabled then return end
+            local tName = targetInputBox.Text:lower()
+            for _, p in ipairs(Players:GetPlayers()) do
+                if p.Name:lower():sub(1, #tName) == tName or p.DisplayName:lower():sub(1, #tName) == tName then
+                    if p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                        local myChar = LocalPlayer.Character
+                        if myChar and myChar:FindFirstChild("HumanoidRootPart") then
+                            myChar.HumanoidRootPart.CFrame = CFrame.lookAt(myChar.HumanoidRootPart.Position, p.Character.HumanoidRootPart.Position)
+                        end
+                    end
+                    break
+                end
+            end
+        end)
+        getgenv().StareEnabled = true
+    else
+        getgenv().StareEnabled = false
+        if getgenv().StareConn then getgenv().StareConn:Disconnect() end
+    end
+end)
+
+local tipFrame = Components.Paragraph(PlayersPage, "Tip", "Use spectate + stare for best results.")
+tipFrame.Size = UDim2.new(1, -20, 0, 55)
+
+-- USEFUL SCRIPTS TAB
+local UsefulPage = CreateTab("Useful Scripts", Icons.Shirt)
+Components.Section(UsefulPage, "CATALOG FEATURES")
+
+local shirtFrame, shirtInput = Components.Input(UsefulPage, "Shirt Asset ID", "Enter ID...", "", function(v) end)
+local pantsFrame, pantsInput = Components.Input(UsefulPage, "Pants Asset ID", "Enter ID...", "", function(v) end)
+local tshirtFrame, tshirtInput = Components.Input(UsefulPage, "T-Shirt Asset ID", "Enter ID...", "", function(v) end)
+local faceFrame, faceInput = Components.Input(UsefulPage, "Face Asset ID", "Enter ID...", "", function(v) end)
+
+Components.Button(UsefulPage, "Apply Clothing", function()
+    local char = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+    local hum = char:WaitForChild("Humanoid")
+    pcall(function()
+        local desc = hum:GetAppliedDescription() or Instance.new("HumanoidDescription")
+        if shirtInput.Text ~= "" then desc.Shirt = tonumber(shirtInput.Text) end
+        if pantsInput.Text ~= "" then desc.Pants = tonumber(pantsInput.Text) end
+        if tshirtInput.Text ~= "" then desc.GraphicTShirt = tonumber(tshirtInput.Text) end
+        if faceInput.Text ~= "" then desc.Face = tonumber(faceInput.Text) end
+        hum:ApplyDescription(desc)
+    end)
+end)
+
+Components.Section(UsefulPage, "COLORS")
+
+local rainbowToggle = Components.Toggle(UsefulPage, "Rainbow Body", false, function(v)
+    if v then
+        getgenv().RainbowConn = RunService.Heartbeat:Connect(function()
+            if not getgenv().RainbowEnabled then return end
+            local hue = (tick() * 0.5) % 1
+            local color = Color3.fromHSV(hue, 1, 1)
+            SetRainbowBody(color)
+        end)
+        getgenv().RainbowEnabled = true
+    else
+        getgenv().RainbowEnabled = false
+        if getgenv().RainbowConn then getgenv().RainbowConn:Disconnect() end
+    end
+end)
+
+-- UTILITIES TAB
+local UtilPage = CreateTab("Utilities", Icons.Message)
+Components.Section(UtilPage, "CHAT MIMICKER")
+
+local mimicFrame, mimicInput = Components.Input(UtilPage, "Target Username", "Enter name...", "", function(v) end)
+
+local mimicToggle = Components.Toggle(UtilPage, "Enable Mimicker", false, function(v)
+    if v then
+        getgenv().MimicConns = {}
+        local function onChat(player, message)
+            if not getgenv().MimicEnabled then return end
+            local sub = mimicInput.Text:lower()
+            if sub == "" then return end
+            if player.Name:lower():sub(1, #sub) == sub or player.DisplayName:lower():sub(1, #sub) == sub then
+                local chatEvents = ReplicatedStorage:FindFirstChild("DefaultChatSystemChatEvents")
+                if chatEvents then
+                    chatEvents.SayMessageRequest:FireServer(message, "All")
+                end
+            end
+        end
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr ~= LocalPlayer then
+                table.insert(getgenv().MimicConns, plr.Chatted:Connect(function(message)
+                    onChat(plr, message)
+                end))
+            end
+        end
+        getgenv().MimicAddedConn = Players.PlayerAdded:Connect(function(plr)
+            if not getgenv().MimicEnabled then return end
+            table.insert(getgenv().MimicConns, plr.Chatted:Connect(function(message)
+                onChat(plr, message)
+            end))
+        end)
+        getgenv().MimicEnabled = true
+    else
+        getgenv().MimicEnabled = false
+        if getgenv().MimicConns then
+            for _, conn in ipairs(getgenv().MimicConns) do
+                pcall(function() conn:Disconnect() end)
+            end
+            getgenv().MimicConns = nil
+        end
+        if getgenv().MimicAddedConn then
+            pcall(function() getgenv().MimicAddedConn:Disconnect() end)
+            getgenv().MimicAddedConn = nil
+        end
+    end
+end)
+
+Components.Section(UtilPage, "IMPERSONATOR")
+
+local impFrame, impInput = Components.Input(UtilPage, "Target Username", "Enter name...", "", function(v) end)
+
+local impToggle = Components.Toggle(UtilPage, "Enable Impersonator", false, function(v)
+    if v then
+        local sub = impInput.Text:lower()
+        for _, p in ipairs(Players:GetPlayers()) do
+            if p.Name:lower():sub(1, #sub) == sub or p.DisplayName:lower():sub(1, #sub) == sub then
+                getgenv().CopyAvatar(p)
+                break
+            end
+        end
+        getgenv().ImpConns = {}
+        local function onChat(player, message)
+            if not getgenv().ImpEnabled then return end
+            local s = impInput.Text:lower()
+            if s == "" then return end
+            if player.Name:lower():sub(1, #s) == s or player.DisplayName:lower():sub(1, #s) == s then
+                local chatEvents = ReplicatedStorage:FindFirstChild("DefaultChatSystemChatEvents")
+                if chatEvents then
+                    chatEvents.SayMessageRequest:FireServer(message, "All")
+                end
+            end
+        end
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr ~= LocalPlayer then
+                table.insert(getgenv().ImpConns, plr.Chatted:Connect(function(message)
+                    onChat(plr, message)
+                end))
+            end
+        end
+        getgenv().ImpAddedConn = Players.PlayerAdded:Connect(function(plr)
+            if not getgenv().ImpEnabled then return end
+            table.insert(getgenv().ImpConns, plr.Chatted:Connect(function(message)
+                onChat(plr, message)
+            end))
+        end)
+        getgenv().ImpEnabled = true
+    else
+        getgenv().ImpEnabled = false
+        if getgenv().ImpConns then
+            for _, conn in ipairs(getgenv().ImpConns) do
+                pcall(function() conn:Disconnect() end)
+            end
+            getgenv().ImpConns = nil
+        end
+        if getgenv().ImpAddedConn then
+            pcall(function() getgenv().ImpAddedConn:Disconnect() end)
+            getgenv().ImpAddedConn = nil
+        end
+    end
+end)
+
+local impNote = Components.Paragraph(UtilPage, "Note", "This copies their chat and avatar. Re-enable the toggle if they change their outfit.")
+impNote.Size = UDim2.new(1, -20, 0, 65)
+
+Components.Section(UtilPage, "FAKE STATUS")
+
+local statusOptions = {"[AFK]", "[BRB]", "[Away]", "[Online]", "[Busy]", "[Coding]", "[Eating]"}
+local currentStatus = "[AFK]"
+
+local statusDropdown = Components.Dropdown(UtilPage, "Select Status Tag", statusOptions, currentStatus, function(opt)
+    currentStatus = opt
+    if getgenv().FakeStatusEnabled then
+        pcall(function()
+            local char = LocalPlayer.Character
+            if char then
+                local head = char:FindFirstChild("Head")
+                if head then
+                    local fs = head:FindFirstChild("FakeStatus")
+                    if fs then fs.TextLabel.Text = currentStatus end
+                end
+            end
+        end)
+    end
+end)
+
+local fakeStatusToggle = Components.Toggle(UtilPage, "Enable Fake Status", false, function(v)
+    getgenv().FakeStatusEnabled = v
+    if v then
+        pcall(function()
+            local char = LocalPlayer.Character
+            if char then
+                local head = char:FindFirstChild("Head")
+                if head then
+                    local existing = head:FindFirstChild("FakeStatus")
+                    if existing then existing:Destroy() end
+                    local billboard = Instance.new("BillboardGui")
+                    billboard.Name = "FakeStatus"
+                    billboard.Size = UDim2.new(0, 100, 0, 20)
+                    billboard.StudsOffset = Vector3.new(0, 2.5, 0)
+                    billboard.AlwaysOnTop = true
+                    local label = Instance.new("TextLabel")
+                    label.Size = UDim2.new(1, 0, 1, 0)
+                    label.BackgroundTransparency = 1
+                    label.Text = currentStatus
+                    label.TextColor3 = Color3.fromRGB(255, 255, 255)
+                    label.TextStrokeTransparency = 0
+                    label.Font = Enum.Font.GothamBold
+                    label.TextSize = 14
+                    label.Parent = billboard
+                    billboard.Parent = head
+                end
+            end
+        end)
+    else
+        pcall(function()
+            local char = LocalPlayer.Character
+            if char then
+                local head = char:FindFirstChild("Head")
+                if head then
+                    local fs = head:FindFirstChild("FakeStatus")
+                    if fs then fs:Destroy() end
+                end
+            end
+        end)
+    end
+end)
+
+
+-- SERVERS TAB
+local ServersPage = CreateTab("Servers", Icons.Globe)
+Components.Section(ServersPage, "SERVER JOINER")
+
+Components.Button(ServersPage, "Join Most Populated Server", function()
+    local placeId = game.PlaceId
+    local servers = {}
+    local cursor = ""
+    repeat
+        local url = "https://games.roblox.com/v1/games/" .. placeId .. "/servers/Public?sortOrder=Desc&limit=100" .. (cursor ~= "" and "&cursor=" .. cursor or "")
+        local s, result = pcall(function()
+            return HttpService:JSONDecode(game:HttpGet(url))
+        end)
+        if s and result then
+            for _, srv in ipairs(result.data or {}) do
+                table.insert(servers, srv)
+            end
+            cursor = result.nextPageCursor or ""
+        else
+            cursor = ""
+        end
+    until cursor == "" or #servers >= 200
+    if #servers > 0 then
+        table.sort(servers, function(a, b) return (a.playing or 0) > (b.playing or 0) end)
+        QueueSelf()
+        TeleportService:TeleportToPlaceInstance(placeId, servers[1].id, LocalPlayer)
+    end
+end)
+
+Components.Button(ServersPage, "Join Least Populated Server", function()
+    local placeId = game.PlaceId
+    local servers = {}
+    local cursor = ""
+    repeat
+        local url = "https://games.roblox.com/v1/games/" .. placeId .. "/servers/Public?sortOrder=Asc&limit=100" .. (cursor ~= "" and "&cursor=" .. cursor or "")
+        local s, result = pcall(function()
+            return HttpService:JSONDecode(game:HttpGet(url))
+        end)
+        if s and result then
+            for _, srv in ipairs(result.data or {}) do
+                table.insert(servers, srv)
+            end
+            cursor = result.nextPageCursor or ""
+        else
+            cursor = ""
+        end
+    until cursor == "" or #servers >= 200
+    if #servers > 0 then
+        table.sort(servers, function(a, b) return (a.playing or 0) < (b.playing or 0) end)
+        QueueSelf()
+        TeleportService:TeleportToPlaceInstance(placeId, servers[1].id, LocalPlayer)
+    end
+end)
+
+Components.Button(ServersPage, "Join Random Server", function()
+    local placeId = game.PlaceId
+    local servers = {}
+    local cursor = ""
+    repeat
+        local url = "https://games.roblox.com/v1/games/" .. placeId .. "/servers/Public?sortOrder=Desc&limit=100" .. (cursor ~= "" and "&cursor=" .. cursor or "")
+        local s, result = pcall(function()
+            return HttpService:JSONDecode(game:HttpGet(url))
+        end)
+        if s and result then
+            for _, srv in ipairs(result.data or {}) do
+                table.insert(servers, srv)
+            end
+            cursor = result.nextPageCursor or ""
+        else
+            cursor = ""
+        end
+    until cursor == "" or #servers >= 200
+    if #servers > 0 then
+        local randomSrv = servers[math.random(1, #servers)]
+        QueueSelf()
+        TeleportService:TeleportToPlaceInstance(placeId, randomSrv.id, LocalPlayer)
+    end
+end)
+
+Components.Button(ServersPage, "Rejoin Server", function()
+    QueueSelf()
+    TeleportService:Teleport(game.PlaceId, LocalPlayer)
+end)
+
+-- SETTINGS TAB
+local SettingsPage = CreateTab("Settings", Icons.Settings)
+Components.Section(SettingsPage, "KEYBINDS")
+
+local keybindFrame, keybindInput = Components.Input(SettingsPage, "Toggle Key", "Press a key...", "V", function(v)
+    getgenv().ToggleKey = v:upper()
+end)
+getgenv().ToggleKey = "V"
+
+Components.Section(SettingsPage, "ABOUT")
+local settingsAbout = Components.Paragraph(SettingsPage, "Ratatouile Hub", "Made with care. Use responsibly.")
+settingsAbout.Size = UDim2.new(1, -20, 0, 60)
+
+-- SCRIPT USERS TAB
+local UsersPage = CreateTab("Script Users", Icons.Activity)
+
+-- Webhook input for cross-server
+Components.Section(UsersPage, "GLOBAL SYNC (OPTIONAL)")
+local webhookFrame, webhookInput = Components.Input(UsersPage, "Webhook/API URL", "Paste webhook for cross-server sync...", "", function(v) end)
+
+Components.Button(UsersPage, "Test Connection", function()
+    local url = webhookInput.Text
+    if url == "" then
+        warn("Please enter a webhook URL")
+        return
+    end
+    local s = pcall(function()
+        game:HttpPost(url, HttpService:JSONEncode({
+            action = "ping",
+            username = LocalPlayer.Name,
+            userId = LocalPlayer.UserId,
+            jobId = game.JobId,
+            placeId = game.PlaceId,
+            timestamp = os.time()
+        }))
+    end)
+    if s then
+        print("Ping sent successfully!")
+    else
+        warn("Failed to send ping")
+    end
+end)
+
+Components.Section(UsersPage, "THIS SERVER")
+
+local scriptUsersList = Create("Frame", {
+    Parent = UsersPage,
+    BackgroundTransparency = 1,
+    Size = UDim2.new(1, -20, 0, 0),
+    AutomaticSize = Enum.AutomaticSize.Y
+})
+
+local usersListLayout = Create("UIListLayout", {
+    Parent = scriptUsersList,
+    Padding = UDim.new(0, 8),
+    SortOrder = Enum.SortOrder.LayoutOrder
+})
+
+local function RefreshScriptUsers()
+    -- Clear existing cards
+    for _, child in ipairs(scriptUsersList:GetChildren()) do
+        if child:IsA("Frame") then child:Destroy() end
+    end
+
+    -- Add self
+    Components.UserCard(scriptUsersList, LocalPlayer.Name .. " (you)", LocalPlayer.UserId, game.JobId, function()
+        print("You're already here!")
+    end)
+
+    -- Check other players
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p ~= LocalPlayer then
+            local char = p.Character
+            if char and char:FindFirstChild("RatatouileUser") then
+                Components.UserCard(scriptUsersList, p.Name, p.UserId, game.JobId, function()
+                    local myChar = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+                    if myChar:FindFirstChild("HumanoidRootPart") and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                        myChar.HumanoidRootPart.CFrame = p.Character.HumanoidRootPart.CFrame
+                    end
+                end)
+            end
+        end
+    end
+end
+
+RefreshScriptUsers()
+
+Components.Button(UsersPage, "Refresh List", function()
+    RefreshScriptUsers()
+end)
+
+-- Auto-refresh on player add/remove
+Players.PlayerAdded:Connect(function(p)
+    p.CharacterAdded:Connect(function()
+        task.wait(1.5)
+        RefreshScriptUsers()
+    end)
+end)
+
+Players.PlayerRemoving:Connect(function()
+    task.wait(0.5)
+    RefreshScriptUsers()
+end)
+
+Components.Section(UsersPage, "CROSS-SERVER USERS")
+
+local crossServerNote = Components.Paragraph(UsersPage, "Note", "Enter a webhook URL above to sync with other servers. When another user joins your server, their tag will appear above their head automatically.")
+crossServerNote.Size = UDim2.new(1, -20, 0, 85)
+
+-- ==================== ACTIVATE FIRST TAB ====================
+CurrentTab = "Info"
+Tween(TabButtons[1], {BackgroundColor3 = UI.Theme.Surface}, 0)
+TabButtons[1]:FindFirstChildOfClass("TextLabel").TextColor3 = UI.Theme.Accent
+TabButtons[1]:FindFirstChildOfClass("ImageLabel").ImageColor3 = UI.Theme.Accent
+Pages["Info"].Visible = true
+
+-- Intro animation - show after loading
+task.delay(2.5, function()
+    MainFrame.Visible = true
+    MainFrame.Size = UDim2.new(0, 0, 0, 0)
+    Tween(MainFrame, {Size = UDim2.new(0, 680, 0, 460)}, 0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+end)
+
+-- ==================== PERIODIC PING (CROSS-SERVER) ====================
+task.spawn(function()
+    while task.wait(30) do
+        local url = webhookInput.Text
+        if url ~= "" then
+            pcall(function()
+                game:HttpPost(url, HttpService:JSONEncode({
+                    action = "heartbeat",
+                    username = LocalPlayer.Name,
+                    userId = LocalPlayer.UserId,
+                    jobId = game.JobId,
+                    placeId = game.PlaceId,
+                    timestamp = os.time()
+                }))
+            end)
+        end
+    end
+end)
+
+print("Ratatouile Hub loaded! Executor: " .. ExecutorName)
